@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma boutique</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--tx:#17171a;--mut:#74747c;--ac:#2481cc;--act:#fff;--bd:#e4e4e8;--ok:#2e9d57;--ko:#e5484d;--wa:#d98a00}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--card:#1c1d21;--tx:#f1f1f3;--mut:#9a9aa3;--ac:#4aa3ea;--act:#0b0b0d;--bd:#2c2d33}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 150px}
+header{padding:18px 16px 8px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.em{font-size:42px;text-align:center}.nm{font-weight:700;font-size:20px;text-align:center;padding:10px 0 4px}.ds{color:var(--mut);font-size:13px;flex:1}.pr{font-weight:700}
+button{font:inherit;border:0;border-radius:10px;cursor:pointer}
+.add{background:var(--ac);color:var(--act);padding:9px;margin-top:6px}
+.qty{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.qty button{width:36px;height:36px;background:var(--bg);color:var(--tx);font-size:20px}
+.cbar{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0px));padding:8px 12px;background:var(--bg)}
+.cbar button,.big{width:100%;padding:14px;background:var(--ac);color:var(--act);font-weight:700}
+.cbar button:disabled{opacity:.4}
+.nav{position:fixed;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:flex;background:var(--card);border-top:1px solid var(--bd)}
+.nav button{flex:1;background:none;color:var(--mut);font-size:14px}.nav button.on{color:var(--ac);font-weight:700}
+.sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 110px;display:none;z-index:5}.sheet.on{display:block}
+.sbar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--bd)}
+.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd)}
+input,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+.note{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:14px 0;font-size:14px}
+.sec{background:transparent;color:var(--ac);padding:8px 0}
+.pad{padding:8px 12px}
+.o{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.oh{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.b{font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}
+.b.new{background:var(--wa)}.b.paid{background:var(--ok)}.b.cancel{background:var(--ko)}
+.act{display:flex;gap:8px;margin-top:8px}.act button{flex:1;padding:9px;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--mut)}
+.stats b{display:block;font-size:17px;color:var(--tx)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1 id="shop"></h1><p>Paiement en espèces à la remise 💵</p></header>
+
+<div id="vShop"><div class="grid" id="grid"></div>
+<div class="cbar"><button id="cartBtn" disabled>Panier vide</button></div></div>
+
+<div id="vOrders" class="pad hide">
+  <h2 id="oTitle" style="margin:8px 0">Mes commandes</h2>
+  <div id="sellerBox"></div>
+  <div id="stats"></div>
+  <div id="list"></div>
+</div>
+
+<div class="nav"><button id="tShop" class="on">🛍️ Boutique</button><button id="tOrders">📋 Commandes</button></div>
+
+<div class="sheet" id="sheet">
+  <button class="sec" id="back">← Retour</button>
+  <h2>Votre commande</h2>
+  <div id="lines"></div>
+  <p class="pr" style="text-align:right" id="total"></p>
+  <input id="name" placeholder="Votre nom" autocomplete="name">
+  <input id="phone" placeholder="Téléphone (facultatif)" inputmode="tel">
+  <textarea id="msg" rows="2" placeholder="Message (lieu, heure de rencontre…)"></textarea>
+  <div class="note">💵 Aucun paiement en ligne : vous réglez en espèces au moment de la remise.</div>
+  <div class="sbar"><button class="big" id="send">Valider la commande</button></div>
+</div>
+
+<script>
+// ====== À MODIFIER ======
+const SHOP = "BeldiShop";
+const BOT = "BeldiShop_bot";           // bot de la boutique
+const WEBHOOK_URL = "";   // lien de votre script Google (voir explications) ; vide = envoi manuel
+const WEBHOOK_KEY = "75c81c64cdbad81d";  // doit être identique dans le script Google
+const SELLER_USERNAME = "TululipeFreeze"; // le vendeur qui reçoit les commandes
+const CUR = "€";
+const SELLER_ID = "";        // votre ID Telegram (chiffres), obtenu avec @userinfobot
+const SELLER_PIN = "1234";   // code pour ouvrir l’espace vendeur
+const DB_URL = "";           // lien Firebase (voir explications) ; vide = mode test local
+const PRODUCTS = [
+  {id:1,name:"🍃",desc:"",price:10,emoji:""},
+  {id:2,name:"hash 🍫",desc:"",price:15,emoji:""},
+  {id:3,name:"autres",desc:"",price:20,emoji:""}
+];
+// ========================
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("fr-FR") + " " + CUR;
+const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$("shop").textContent = SHOP; document.title = SHOP;
+const cart = {}; let seller = false, timer = null;
+
+// identité du client
+function getUid(){
+  try{const d=new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+    if(d){const u=JSON.parse(new URLSearchParams(d).get("user")); if(u&&u.id) return "tg"+u.id;}}catch(e){}
+  let id=ls.get("uid"); if(!id){id="d"+Math.random().toString(36).slice(2,10); ls.set("uid",id);} return id;
+}
+const UID = getUid();
+const canAdmin = !SELLER_ID || SELLER_ID.split(",").map(s => "tg" + s.trim()).includes(UID);
+
+// stockage des commandes
+async function dbList(){
+  if(DB_URL){const r=await fetch(DB_URL+"/orders.json"); const o=(await r.json())||{};
+    return Object.entries(o).map(([k,v])=>Object.assign({},v,{key:k}));}
+  return JSON.parse(ls.get("orders")||"[]");
+}
+async function dbAdd(o){
+  if(DB_URL){await fetch(DB_URL+"/orders.json",{method:"POST",body:JSON.stringify(o)});return;}
+  const l=JSON.parse(ls.get("orders")||"[]"); o.key=String(o.id); l.push(o); ls.set("orders",JSON.stringify(l));
+}
+async function dbSet(key,status){
+  if(DB_URL){await fetch(DB_URL+"/orders/"+key+".json",{method:"PATCH",body:JSON.stringify({status})});return;}
+  const l=JSON.parse(ls.get("orders")||"[]"); l.forEach(o=>{if(o.key===key)o.status=status}); ls.set("orders",JSON.stringify(l));
+}
+
+// pont Telegram minimal
+function tgPost(t,d){try{if(window.TelegramWebviewProxy)window.TelegramWebviewProxy.postEvent(t,JSON.stringify(d||{}));else if(window.parent!==window)window.parent.postMessage(JSON.stringify({eventType:t,eventData:d||{}}),"https://web.telegram.org");}catch(e){}}
+tgPost("web_app_ready"); tgPost("web_app_expand");
+
+// boutique
+function total(){return PRODUCTS.reduce((s,p)=>s+(cart[p.id]||0)*p.price,0)}
+function render(){
+  $("grid").innerHTML = PRODUCTS.map(p=>{const q=cart[p.id]||0;
+    return `<div class="card"><div class="em">${p.emoji}</div><div class="nm">${esc(p.name)}</div><div class="ds">${esc(p.desc)}</div><div class="pr">${fmt(p.price)}</div>`+
+    (q?`<div class="qty"><button data-m="${p.id}">−</button><b>${q}</b><button data-a="${p.id}">+</button></div>`:`<button class="add" data-a="${p.id}">Ajouter</button>`)+`</div>`}).join("");
+  const n=Object.values(cart).reduce((a,b)=>a+b,0);
+  $("cartBtn").disabled=!n;
+  $("cartBtn").textContent=n?`Voir le panier · ${n} article${n>1?"s":""} · ${fmt(total())}`:"Panier vide";
+}
+$("grid").onclick=e=>{const a=e.target.dataset.a,m=e.target.dataset.m;
+  if(a)cart[a]=(cart[a]||0)+1; if(m){cart[m]--;if(cart[m]<=0)delete cart[m];} render();};
+$("cartBtn").onclick=()=>{
+  $("lines").innerHTML=PRODUCTS.filter(p=>cart[p.id]).map(p=>`<div class="line"><span>${cart[p.id]} × ${esc(p.name)}</span><span>${fmt(cart[p.id]*p.price)}</span></div>`).join("");
+  $("total").textContent="Total à payer en espèces : "+fmt(total()); $("sheet").classList.add("on");};
+$("back").onclick=()=>$("sheet").classList.remove("on");
+$("send").onclick=async()=>{
+  const name=$("name").value.trim();
+  if(!name){$("name").focus();$("name").style.borderColor="#e5484d";return;}
+  const items=PRODUCTS.filter(p=>cart[p.id]).map(p=>({name:p.name,qty:cart[p.id],price:p.price}));
+  const o={id:Date.now(),ts:Date.now(),uid:UID,name,phone:$("phone").value.trim(),message:$("msg").value.trim(),items,total:total(),status:"new"};
+  $("send").disabled=true;
+  try{await dbAdd(o);}catch(e){alert("Envoi impossible, réessayez.");$("send").disabled=false;return;}
+  $("send").disabled=false;
+  const txt="🛒 Nouvelle commande "+SHOP+" (@"+BOT+")\n👤 "+name+($("phone").value.trim()?"\n📞 "+$("phone").value.trim():"")+"\n"+
+    items.map(i=>i.qty+" × "+i.name+" — "+fmt(i.qty*i.price)).join("\n")+"\n💵 Total : "+fmt(o.total)+" (espèces à la remise)"+(o.message?"\n💬 "+o.message:"");
+  for(const k in cart)delete cart[k]; $("name").value=$("phone").value=$("msg").value="";
+  $("sheet").classList.remove("on"); render(); show("orders");
+  sendOrder(o,txt);
+};
+// envoi automatique au vendeur via le script Google, sinon message prérempli
+async function sendOrder(o,txt){
+  if(!WEBHOOK_URL){notifySeller(txt);return;}
+  try{
+    await fetch(WEBHOOK_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+      body:JSON.stringify({key:WEBHOOK_KEY,name:o.name,phone:o.phone,message:o.message,items:o.items,total:o.total})});
+  }catch(e){notifySeller(txt);}
+}
+// envoie la commande à @TululipeFreeze (ouvre la conversation avec le message prérempli)
+function notifySeller(txt){
+  const path="/"+SELLER_USERNAME+"?text="+encodeURIComponent(txt);
+  try{
+    if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openTelegramLink){Telegram.WebApp.openTelegramLink("https://t.me"+path);return;}
+  }catch(e){}
+  tgPost("web_app_open_tg_link",{path_full:path});
+  if(!window.TelegramWebviewProxy&&window.parent===window)window.open("https://t.me"+path,"_blank");
+}
+
+// onglets
+function show(v){
+  $("vShop").classList.toggle("hide",v!=="shop"); $("vOrders").classList.toggle("hide",v!=="orders");
+  $("tShop").classList.toggle("on",v==="shop"); $("tOrders").classList.toggle("on",v==="orders");
+  clearInterval(timer);
+  if(v==="orders"){loadOrders(); timer=setInterval(loadOrders,15000);}
+}
+$("tShop").onclick=()=>show("shop"); $("tOrders").onclick=()=>show("orders");
+
+// commandes
+const LBL={new:"En attente",paid:"Payé en espèces",cancel:"Annulé"};
+async function loadOrders(){
+  let l=[]; try{l=await dbList();}catch(e){$("list").innerHTML='<p style="color:var(--mut)">Chargement impossible.</p>';return;}
+  l.sort((a,b)=>b.ts-a.ts);
+  if(!seller) l=l.filter(o=>o.uid===UID);
+  $("oTitle").textContent=seller?"Espace vendeur":"Mes commandes";
+  $("sellerBox").innerHTML=seller?'<button class="sec" id="lock">🔒 Quitter l’espace vendeur</button>'
+    :(canAdmin?'<button class="sec" id="unlock">🔑 Espace vendeur</button>':'');
+  if(seller){
+    const paid=l.filter(o=>o.status==="paid"), wait=l.filter(o=>o.status==="new");
+    $("stats").innerHTML=`<div class="stats"><div><b>${l.length}</b>commandes</div><div><b>${wait.length}</b>en attente</div><div><b>${fmt(paid.reduce((s,o)=>s+o.total,0))}</b>encaissé</div></div>`;
+  } else $("stats").innerHTML="";
+  $("list").innerHTML=l.length?l.map(o=>`<div class="o"><div class="oh"><span>${new Date(o.ts).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span><span class="b ${o.status}">${LBL[o.status]||o.status}</span></div>`+
+    (seller?`<div><b>${esc(o.name)}</b> ${esc(o.phone)}</div>`:"")+
+    o.items.map(i=>`<div>${i.qty} × ${esc(i.name)}</div>`).join("")+
+    (o.message?`<div style="color:var(--mut);font-size:13px">💬 ${esc(o.message)}</div>`:"")+
+    `<div class="pr">${fmt(o.total)}</div>`+
+    (seller&&o.status==="new"?`<div class="act"><button style="background:var(--ok)" data-s="paid" data-k="${o.key}">✅ Payé</button><button style="background:var(--ko)" data-s="cancel" data-k="${o.key}">❌ Annuler</button></div>`:"")+`</div>`).join("")
+    :'<p style="color:var(--mut)">Aucune commande pour le moment.</p>';
+}
+$("vOrders").onclick=async e=>{
+  const t=e.target;
+  if(t.id==="unlock"){$("sellerBox").innerHTML='<input id="pin" type="password" inputmode="numeric" placeholder="Code vendeur"><button class="big" id="pinOk">Entrer</button>';}
+  else if(t.id==="pinOk"){if(canAdmin&&$("pin").value===SELLER_PIN){seller=true;loadOrders();}else{$("pin").value="";$("pin").placeholder="Code incorrect";}}
+  else if(t.id==="lock"){seller=false;loadOrders();}
+  else if(t.dataset.s){t.disabled=true;try{await dbSet(t.dataset.k,t.dataset.s);}catch(err){}loadOrders();}
+};
+render();
+</script>
+</body>
+</html>
